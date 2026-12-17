@@ -325,17 +325,19 @@ def crooked_heart(cx, cy, scale, rot_deg):
         a = math.radians(rot_deg)
         rx = hx * math.cos(a) - hy * math.sin(a)
         ry = hx * math.sin(a) + hy * math.cos(a)
-        pts.append((cx + rx * scale, cy - ry * scale * 0.58))  # mug-surface squash
+        # wider than tall: a big readable heart that still fits the
+        # elliptical coffee surface (fat left lobe, shrivelled right)
+        pts.append((cx + rx * scale * 1.18, cy - ry * scale * 0.50))
     return pts
 
-heart = crooked_heart(MX + 30, MY - 10, 6.2, 14)
-polygon(crooked_heart(MX + 30, MY - 7, 6.75, 14), FOAM_SH)
+heart = crooked_heart(MX + 34, MY - 12, 7.2, 14)
+polygon(crooked_heart(MX + 34, MY - 9, 7.85, 14), FOAM_SH)
 polygon(heart, FOAM)
-polygon(crooked_heart(MX + 27, MY - 13, 4.5, 14), CREAM, 0.95)
-polyline(crooked_heart(MX + 27, MY - 13, 4.5, 14)
-         + [crooked_heart(MX + 27, MY - 13, 4.5, 14)[0]], 5, FOAM_SH, 0.95)
-disc(MX + 12, MY - 36, 12, COFFEE)          # carved notch between the lobes
-disc(MX + 12, MY - 36, 8, COFFEE_LT, 0.6)
+polygon(crooked_heart(MX + 30, MY - 16, 5.25, 14), CREAM, 0.95)
+polyline(crooked_heart(MX + 30, MY - 16, 5.25, 14)
+         + [crooked_heart(MX + 30, MY - 16, 5.25, 14)[0]], 5, FOAM_SH, 0.95)
+disc(MX + 16, MY - 40, 14, COFFEE)          # carved notch between the lobes
+disc(MX + 16, MY - 40, 9, COFFEE_LT, 0.6)
 # the escapee droplets that fled to the rim
 disc(MX + 122, MY - 28, 9, FOAM)
 disc(MX + 148, MY - 34, 7, FOAM)
@@ -348,13 +350,15 @@ for i in range(46):                                # foam flecks
     if ((fx - MX) / 200) ** 2 + ((fy - MY) / 52) ** 2 < 1:
         disc(fx, fy, 1.8 + hashnoise(i, 71) * 2.2, FOAM, 0.75)
 
-# steam curls rising left of the mug
-for k, (sx, ph) in enumerate(((560, 0.0), (618, 1.7), (520, 3.1))):
-    pts = [(sx + math.sin(ph + i / 9) * 17, 668 - i * 7.2) for i in range(30)]
+# steam: two soft, translucent curls rising from the coffee on the
+# right side of the mug, well clear of the pitcher and milk stream
+for sx, ph, rise in ((828, 0.0, 118), (884, 2.1, 96)):
+    pts = [(sx + math.sin(ph + i / 7.5) * 15, 656 - i * rise / 22)
+           for i in range(23)]
     for i in range(len(pts) - 1):
-        wdt = 13 - i * 0.32
+        fade = 1 - i / (len(pts) - 1)
         line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
-             max(3.5, wdt), C(214, 208, 204), 0.55)
+             5 + 11 * fade, C(255, 250, 240), 0.10 + 0.20 * fade)
 
 # ================= the tiny sleepy owl (left, big focus) =================
 OX, OY = 348, 500
@@ -363,43 +367,57 @@ for fx in (252, 428):
     for toe in (-26, 0, 26):
         line(fx, 748, fx + toe, 788, 15, BEAK)
         line(fx, 748, fx + toe, 788, 7, C(214, 118, 42))
-# tail feathers peeking left
-for i, ang in enumerate((2.55, 2.85, 3.15)):
-    ex = OX + math.cos(ang) * 238
-    ey = OY + 190 + math.sin(ang) * 120
-    polygon([(OX - 150, OY + 150), (ex, ey), (OX - 108, OY + 216)], OWL_DARK)
+# tail feathers peeking left: short, blunt, tucked to the silhouette
+for i, ang in enumerate((2.62, 2.9, 3.18)):
+    ex = OX + math.cos(ang) * 214
+    ey = OY + 186 + math.sin(ang) * 104
+    polygon([(OX - 148, OY + 146), (ex, ey - 12), (ex + 14, ey + 14),
+             (OX - 106, OY + 212)], OWL_DARK)
 # body with outline
 ellipse(OX, OY + 6, 218, 262, OUTLINE)
 ellipse(OX, OY, 210, 254, OWL_BODY)
 ellipse(OX - 66, OY - 96, 128, 150, blend(OWL_BODY, CREAM, 0.20), 0.7)
 ellipse(OX + 120, OY + 90, 104, 168, OWL_DARK, 0.45)
-# ruffled ear tufts, leaning drunkenly
+# ruffled ear tufts, leaning drunkenly: short layered feathers with
+# blunt tips, so they read as a sleepy owl's tufts, not spikes
 def tuft(bx, by, lean, flip):
     pts = [(bx, by)]
-    for i, (dx, dy) in enumerate(((-6, -52), (16, -34), (8, -78), (34, -46),
-                                  (34, -92), (56, -40), (66, -58), (58, -8))):
+    for i, (dx, dy) in enumerate(((-4, -30), (14, -20), (10, -46), (30, -28),
+                                  (32, -54), (50, -26), (58, -38), (56, -6))):
         pts.append((bx + flip * dx + lean * (-dy) / 60, by + dy))
     pts.append((bx + flip * 52, by + 16))
     polygon([(x, y + 5) for x, y in pts], OUTLINE)
     polygon(pts, OWL_DARK)
-    for i in range(5):
-        line(bx + flip * (8 + i * 11), by - 6,
-             bx + flip * (2 + i * 13) + lean, by - 52 - (i % 3) * 14,
-             4.5, OWL_DEEP, 0.8)
+    # layered feather scallops inside the tuft instead of long strokes
+    for row in range(3):
+        for i in range(3):
+            fx = bx + flip * (10 + i * 17) + lean * row / 3
+            fy = by - 8 - row * 15
+            polyline(arc_pts(fx, fy, 11, 7, 0.3, math.pi - 0.3, 10),
+                     3.6, OWL_DEEP, 0.75)
+            polyline(arc_pts(fx, fy - 3, 9, 5.5, 0.3, math.pi - 0.3, 10),
+                     2.6, blend(OWL_DARK, CREAM, 0.30), 0.7)
 
-tuft(OX - 168, OY - 196, -26, 1)
-tuft(OX + 104, OY - 210, 34, 1)
-# stray ruffled feathers sticking out of the silhouette
-for i in range(26):
-    ang = math.radians(150 + i * 11 + hashnoise(i, 73) * 8)
-    bx = OX + math.cos(ang) * 202
-    by = OY + math.sin(ang) * 246
+tuft(OX - 168, OY - 196, -20, 1)
+tuft(OX + 104, OY - 210, 26, 1)
+# ruffled edge: short scallop feathers hugging the silhouette,
+# barely breaking it, layered like real plumage
+for i in range(30):
+    ang = math.radians(140 + i * 9.5 + hashnoise(i, 73) * 6)
+    bx = OX + math.cos(ang) * 196
+    by = OY + math.sin(ang) * 238
     if by > OY + 150:
         continue
-    ex = bx + math.cos(ang) * (20 + hashnoise(i, 79) * 18)
-    ey = by + math.sin(ang) * 24 - 6
-    line(bx, by, ex, ey, 7, OWL_DARK)
-    line(bx, by, ex, ey, 3.5, OWL_BODY)
+    if math.cos(ang) > 0.55 and math.sin(ang) > -0.25:
+        continue                                    # pouring-wing side
+    # a small blunt feather: wide base inside, tip just outside
+    tx, ty = -math.sin(ang), math.cos(ang)          # tangent
+    ex = bx + math.cos(ang) * 7
+    ey = by + math.sin(ang) * 7 - 2
+    polygon([(bx - tx * 16, by - ty * 16), (ex, ey),
+             (bx + tx * 16, by + ty * 16)], blend(OWL_DARK, OWL_BODY, 0.45))
+    polyline(arc_pts(bx, by, 12, 8, 0.3, math.pi - 0.3, 10),
+             3.0, OWL_DEEP, 0.55)
 # face disc: two pale lobes
 ellipse(OX - 76, OY - 92, 104, 116, FACE)
 ellipse(OX + 76, OY - 92, 104, 116, FACE)
@@ -416,20 +434,20 @@ for i in range(120):                               # belly scallop feathers
     fy = OY + 150 + math.sin(ang) * 120 * rr
     polyline(arc_pts(fx, fy, 13, 9, 0.25, math.pi - 0.25, 10), 3.2,
              blend(BELLY, OWL_DARK, 0.45), 0.8)
-# body feather strokes
+# body feathers: short layered scallops kept well inside the
+# silhouette, so the plumage reads soft rather than spiky
 for i in range(340):
     ang = hashnoise(i, 97) * 2 * math.pi
-    rr = 0.55 + hashnoise(i, 101) * 0.44
+    rr = 0.50 + hashnoise(i, 101) * 0.38
     fx = OX + math.cos(ang) * 202 * rr
     fy = OY + math.sin(ang) * 246 * rr
     if ((fx - OX) / 150) ** 2 + ((fy - (OY - 70)) / 150) ** 2 < 1.15:
         continue                                    # keep the face clean
     if fy > OY + 40 and abs(fx - OX) < 140:
         continue                                    # apron zone
-    ln = 15 + hashnoise(i, 103) * 17
-    tilt = (hashnoise(i, 107) - 0.5) * 0.9
-    line(fx, fy, fx + math.sin(tilt) * ln, fy + math.cos(tilt) * ln,
-         3.4, OWL_DEEP if i % 3 else blend(OWL_BODY, CREAM, 0.35), 0.65)
+    rw = 10 + hashnoise(i, 103) * 6
+    polyline(arc_pts(fx, fy, rw, rw * 0.62, 0.25, math.pi - 0.25, 10),
+             3.0, OWL_DEEP if i % 3 else blend(OWL_BODY, CREAM, 0.35), 0.55)
 
 # ---- apron: terracotta, straps, pocket, stitching ----
 apron = [(OX - 118, OY + 66), (OX + 112, OY + 66), (OX + 140, OY + 252),
@@ -590,7 +608,7 @@ for y in range(H):
     wy = y // S
     for x in range(W):
         n = hashnoise(x // 2, y // 2)
-        d = int(round((n - 0.5) * 5.5))
+        d = int(round((n - 0.5) * 4.6))
         if d == 0:
             continue
         i = row + x * 3
